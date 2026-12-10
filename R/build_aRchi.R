@@ -223,7 +223,7 @@ build_aRchi=function(QSM,point_cloud,keep_original = TRUE){
                 }
               }
               # remove the bear_length field
-              QSM[,bear_length := NULL]
+              if("bear_length" %in% names(QSM)) QSM[,bear_length := NULL]
 
               if(compute_BO){
                 cur_BO = QSM[QSM$axis_ID == 1] # axes of branching order 1

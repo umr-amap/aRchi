@@ -4,7 +4,7 @@
 \alias{build_aRchi}
 \title{Build a an object of class aRchi}
 \usage{
-build_aRchi(QSM, point_cloud, keep_original = FALSE)
+build_aRchi(QSM, point_cloud, keep_original = TRUE)
 }
 \arguments{
 \item{QSM}{A data.table obtained from \code{\link{read_QSM}} function}

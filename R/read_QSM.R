@@ -2,7 +2,7 @@
 #'
 #' @description Read a QSM file generated with treeQSM, simpletree, simpleforest or pypetree.
 #' @param file The directory to the QSM file path.
-#' @param model \code{treeQSM}, \code{simpletree}, \code{simpleforest} or \code{pypetree} depending on the algorithm used to generate the QSM
+#' @param model \code{arbor}, \code{treeQSM}, \code{simpletree}, \code{simpleforest} or \code{pypetree} depending on the algorithm used to generate the QSM
 #' @return  a list containing a data.table with the QSM and a character with the model name. This list can be used to build an aRchi object (see function \code{\link{build_aRchi}})
 #' @seealso \code{\link{aRchi}} the aRchi class;\code{\link{build_aRchi}} to build an object of class \code{aRchi}
 #' @details
@@ -15,6 +15,34 @@
 read_QSM=function(file,model){
   parent_ID=extension_ID=cyl_ID=branch_ID=PositionInBranch_ID=parentID=radius=rad1=rad2=axis_ID=NULL
 
+if(model=="arbor") {
+
+data=data.table::data.table(arbor::qsm_read(file))
+
+    # extract the columns of interest
+    out = data.table::data.table(
+      startX = data$startX,
+      startY = data$startY,
+      startZ = data$startZ,
+      endX = data$endX,
+      endY = data$endY,
+      endZ = data$endZ,
+      radius = data$radius,
+      axis_ID = data$axis_ID,
+      branching_order = data$branch_order
+    )
+    x_min = min(c(out$startX, out$endX))
+    y_min = min(c(out$startY, out$endY))
+    z_min = min(c(out$startZ, out$endZ))
+    out$startX = out$startX - x_min
+    out$endX = out$endX - x_min
+    out$startY = out$startY - y_min
+    out$endY = out$endY - y_min
+    out$startZ = out$startZ - z_min
+    out$endZ = out$endZ - z_min
+
+    out=list(QSM=out,model=model)
+    }
 
 
   if(model=="treeQSM"){
@@ -193,13 +221,12 @@ read_QSM=function(file,model){
   out=data
   out=list(QSM=out,model=model)
 
-  }else{
-    data=data.table::fread(file)
-   }
+  }
 
 
 
   if(model == "pypetree"){
+    data=data.table::fread(file)
     # build initial table with the terminal nodes
     out = data.table::data.table(
       startX = 0,
@@ -238,6 +265,7 @@ read_QSM=function(file,model){
   }
 
   if(model == "simpletree"){
+    data=data.table::fread(file)
 
     # extract the columns of interest
     out = data.table::data.table(
@@ -263,6 +291,7 @@ read_QSM=function(file,model){
   }
 
   if(model == "simpleforest"){
+    data=data.table::fread(file)
 
     # extract the columns of interest
     out = data.table::data.table(

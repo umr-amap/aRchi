@@ -9,7 +9,7 @@ read_QSM(file, model)
 \arguments{
 \item{file}{The directory to the QSM file path.}
 
-\item{model}{\code{treeQSM}, \code{simpletree}, \code{simpleforest} or \code{pypetree} depending on the algorithm used to generate the QSM}
+\item{model}{\code{arbor}, \code{treeQSM}, \code{simpletree}, \code{simpleforest} or \code{pypetree} depending on the algorithm used to generate the QSM}
 }
 \value{
 a list containing a data.table with the QSM and a character with the model name. This list can be used to build an aRchi object (see function \code{\link{build_aRchi}})
