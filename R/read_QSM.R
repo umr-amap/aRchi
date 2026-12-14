@@ -27,9 +27,7 @@ data=data.table::data.table(arbor::qsm_read(file))
       endX = data$endX,
       endY = data$endY,
       endZ = data$endZ,
-      radius = data$radius,
-      axis_ID = data$axis_ID,
-      branching_order = data$branch_order
+      radius = data$radius
     )
     x_min = min(c(out$startX, out$endX))
     y_min = min(c(out$startY, out$endY))

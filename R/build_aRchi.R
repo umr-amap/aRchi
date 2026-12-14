@@ -77,7 +77,7 @@ build_aRchi=function(QSM,point_cloud,keep_original = TRUE){
               if(keep_original){
                 # if there are no additionnal columns, the topology is computed internally
                 if(ncol(QSM) == 7){
-                  warning("no original branching order and axis ID are provides, they are computed internally.")
+                  warning("Branching order and axis ID are computed internally. Either not provided or not usable (e.g arbor QSM)")
                 }
 
                 # if there is 8 columns find which field must be computed
