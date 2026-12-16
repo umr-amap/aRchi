@@ -19,4 +19,7 @@ a 3D mesh.
 \description{
 Transform a QSM into a triangular or quadrangular mesh
 }
+\details{
+Cylinders with identical start and end coordinates are excluded from the mesh.
+}
 \keyword{internal}

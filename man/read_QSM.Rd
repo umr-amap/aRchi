@@ -4,7 +4,7 @@
 \alias{read_QSM}
 \title{Read a QSM}
 \usage{
-read_QSM(file, model)
+read_QSM(file, model, normalize = c(0, 0, 0))
 }
 \arguments{
 \item{file}{The directory to the QSM file path.}
