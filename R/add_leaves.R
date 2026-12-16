@@ -15,6 +15,7 @@
 #' @param simple logical. Bypass the allometry for the number of leaves per annual shoot
 #'               to insert the leaves on each internode.
 #' @param petiole numeric. The petiole length given as a multiplier of the leaf length.
+#'               Petioles are represented as cylinders with a 1 mm diameter.
 #'
 #' @details Allometries for the leaf area, number of leaves and number of internodes are computed
 #'          at the annual shoot level and are of the form \emph{X = a*AS_length^b}. The leaves elevation angle
@@ -282,13 +283,87 @@ setMethod("add_leaves",
             list = list + rep(seq(0,(nl-1)*4,4),each=6)
             leaves = leaves[list,]
 
-            # build the mesh
-            mesh = rgl::as.mesh3d(x=leaves$X,y=leaves$Y,z=leaves$Z,type = "triangles",smooth = T,merge=T)
+            # Add cylindrical petioles from each internode to the leaf base.
+            petiole_start = AS_out[seq.int(1L, nrow(AS_out), by = 4L), 1:3, drop = FALSE]
+            petiole_end = as.matrix(leaves_tab[seq.int(1L, nrow(leaves_tab), by = 4L), .(X, Y, Z)])
+            petiole_ids = leaves_tab$leaf_ID[seq.int(1L, nrow(leaves_tab), by = 4L)]
+            petiole_AS_ids = leaves_tab$AS_ID[seq.int(1L, nrow(leaves_tab), by = 4L)]
+            petiole_lengths = sqrt(rowSums((petiole_end - petiole_start)^2))
+            has_petiole = petiole_lengths > 0
+            petiole_lengths = petiole_lengths[has_petiole]
+            petiole_start = petiole_start[has_petiole, , drop = FALSE]
+            petiole_end = petiole_end[has_petiole, , drop = FALSE]
+            petiole_ids = petiole_ids[has_petiole]
+            petiole_AS_ids = petiole_AS_ids[has_petiole]
+
+            petiole_sides = 8L
+            petiole_radius = 0.0005
+            petiole_vertices = matrix(numeric(), nrow = 0L, ncol = 3L)
+
+            if (nrow(petiole_start) > 0L) {
+              petiole_vertices = matrix(
+                NA_real_,
+                nrow = nrow(petiole_start) * petiole_sides * 12L,
+                ncol = 3L
+              )
+              angles = seq(0, 2 * pi, length.out = petiole_sides + 1L)[- (petiole_sides + 1L)]
+              vertex_start = 1L
+
+              for (i in seq_len(nrow(petiole_start))) {
+                direction = petiole_end[i, ] - petiole_start[i, ]
+                direction = direction / petiole_lengths[i]
+                reference = if (abs(direction[3]) < 0.9) c(0, 0, 1) else c(0, 1, 0)
+                basis_x = c(
+                  reference[2] * direction[3] - reference[3] * direction[2],
+                  reference[3] * direction[1] - reference[1] * direction[3],
+                  reference[1] * direction[2] - reference[2] * direction[1]
+                )
+                basis_x = basis_x / sqrt(sum(basis_x^2))
+                basis_y = c(
+                  direction[2] * basis_x[3] - direction[3] * basis_x[2],
+                  direction[3] * basis_x[1] - direction[1] * basis_x[3],
+                  direction[1] * basis_x[2] - direction[2] * basis_x[1]
+                )
+
+                offsets = petiole_radius * (
+                  outer(cos(angles), basis_x) + outer(sin(angles), basis_y)
+                )
+                ring_start = sweep(offsets, 2L, petiole_start[i, ], `+`)
+                ring_end = sweep(offsets, 2L, petiole_end[i, ], `+`)
+
+                for (j in seq_len(petiole_sides)) {
+                  next_j = if (j == petiole_sides) 1L else j + 1L
+                  petiole_vertices[vertex_start:(vertex_start + 11L), ] = rbind(
+                    ring_start[j, ], ring_start[next_j, ], ring_end[next_j, ],
+                    ring_start[j, ], ring_end[next_j, ], ring_end[j, ],
+                    petiole_start[i, ], ring_start[next_j, ], ring_start[j, ],
+                    petiole_end[i, ], ring_end[j, ], ring_end[next_j, ]
+                  )
+                  vertex_start = vertex_start + 12L
+                }
+              }
+            }
+
+            mesh_vertices = rbind(as.matrix(leaves), petiole_vertices)
+            mesh = rgl::as.mesh3d(
+              x = mesh_vertices[, 1],
+              y = mesh_vertices[, 2],
+              z = mesh_vertices[, 3],
+              type = "triangles",
+              smooth = TRUE,
+              merge = FALSE
+            )
 
             # add infos to the mesh
             mesh$meshColor = "faces"
-            mesh$leaves_ID = leaves_tab$leaf_ID[which(c(1:nrow(leaves_tab))%%2==0)]
-            mesh$AS_ID = leaves_tab$AS_ID[which(c(1:nrow(leaves_tab))%%2==0)]
+            mesh$leaves_ID = c(
+              leaves_tab$leaf_ID[which(seq_len(nrow(leaves_tab)) %% 2L == 0L)],
+              rep(petiole_ids, each = 4L * petiole_sides)
+            )
+            mesh$AS_ID = c(
+              leaves_tab$AS_ID[which(seq_len(nrow(leaves_tab)) %% 2L == 0L)],
+              rep(petiole_AS_ids, each = 4L * petiole_sides)
+            )
 
             aRchi@leaves = list(mesh = mesh, AS_properties = AS_car[order(axis_ID)])
 
