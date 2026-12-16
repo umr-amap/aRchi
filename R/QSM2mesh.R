@@ -6,6 +6,8 @@
 #' @param tmesh logical. If TRUE a triangular mesh is returned, otherwise a quadrangular mesh is returned.
 #' @param sides integer. The number of faces that compose a cylinder.
 #'
+#' @details Cylinders with identical start and end coordinates are excluded from the mesh.
+#'
 #' @return a 3D mesh.
 #' @export
 #'
@@ -15,6 +17,24 @@ QSM2mesh <- function(qsm,tmesh = FALSE,sides = 16){
 
   # to pass CRAN checks
   startX=startY=startZ=endX=endY=endZ=radius_cyl=.=NULL
+
+  coordinates = qsm[,.(startX,startY,startZ,endX,endY,endZ)]
+  if(any(!is.finite(as.matrix(coordinates)))) {
+    stop("QSM coordinates must be finite")
+  }
+
+  zero_length = qsm[,startX == endX &
+                      startY == endY &
+                      startZ == endZ]
+
+  if(any(zero_length)){
+    warning(paste(sum(zero_length),"cylinder(s) with zero length were excluded"))
+    qsm = qsm[!zero_length]
+  }
+
+  if(nrow(qsm)==0){
+    stop("No cylinder with non-zero length remains")
+  }
 
   # Build a matrix with two lines by cylinder
   mat = matrix(ncol=4,nrow = 2*nrow(qsm))
