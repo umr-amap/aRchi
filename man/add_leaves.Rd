@@ -64,7 +64,8 @@ Accepted values: "alternate", "spiral", "opposite", "opposite_decussate".}
 \item{simple}{logical. Bypass the allometry for the number of leaves per annual shoot
 to insert the leaves on each internode.}
 
-\item{petiole}{numeric. The petiole length given as a multiplier of the leaf length.}
+\item{petiole}{numeric. The petiole length given as a multiplier of the leaf length.
+Petioles are represented as cylinders with a 1 mm diameter.}
 }
 \value{
 The aRchi file now including the reconstructed foliage.
